@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ethical Keylogger Demo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .blink {
+            animation: blink-animation 1s steps(5, start) infinite;
+        }
+        @keyframes blink-animation {
+            to { visibility: hidden; }
+        }
+        #consent-modal {
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        .logger-line {
+            border-left: 3px solid #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <!-- Consent Modal -->
+    <div id="consent-modal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">⚠️ Important Ethical Warning</h2>
+            </div>
+            <div class="mb-6">
+                <p class="text-gray-700 mb-3">This is an <span class="font-bold text-blue-600">educational demo</span> of how keyloggers work in browsers.</p>
+                <p class="text-gray-700 mb-3">By proceeding, you acknowledge that:</p>
+                <ul class="list-disc pl-5 text-gray-700 mb-4 space-y-1">
+                    <li>All logging happens only in this browser tab</li>
+                    <li>No data is sent to any server</li>
+                    <li>Data is lost when you close this tab</li>
+                    <li>Keyloggers should never be used without consent</li>
+                </ul>
+                <div class="flex items-center p-3 bg-yellow-50 rounded border border-yellow-200">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-yellow-500 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                    </svg>
+                    <span class="text-yellow-700 text-sm">For educational purposes only. Misuse is illegal.</span>
+                </div>
+            </div>
+            <div class="flex justify-between">
+                <button id="decline-btn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 transition">Decline</button>
+                <button id="consent-btn" class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition">I Understand & Proceed</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="app" class="max-w-4xl mx-auto p-6 hidden">
+        <header class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-800">Ethical Keylogger Demo</h1>
+                <p class="text-gray-600">Educational demonstration only</p>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span id="status" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    <span class="w-2 h-2 rounded-full bg-green-500 mr-1"></span>
+                    Ready
+                </span>
+                <button id="export-btn" class="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition">
+                    Export Log
+                </button>
+                <button id="clear-btn" class="px-3 py-1 bg-red-600 text-white rounded text-sm hover:bg-red-700 transition">
+                    Clear All
+                </button>
+            </div>
+        </header>
+
+        <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+            <div class="p-4 bg-gray-50 border-b border-gray-200 flex items-center">
+                <div class="w-3 h-3 rounded-full bg-red-500 mr-2"></div>
+                <div class="w-3 h-3 rounded-full bg-yellow-500 mr-2"></div>
+                <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                <div class="ml-auto text-xs text-gray-500">
+                    Browser Keylogger Simulation <span class="font-mono">v1.0</span>
+                </div>
+            </div>
+            <div id="logger-window" class="h-64 overflow-y-auto p-4 font-mono text-sm bg-black text-green-400">
+                <div class="logger-line pl-2 mb-1">Initializing ethical keylogger demo...</div>
+                <div class="logger-line pl-2 mb-1">All logging restricted to this browser session only.</div>
+                <div class="logger-line pl-2 mb-1">Press keys below to see logging in action.</div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold mb-3 text-gray-800">Control Panel</h3>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Logging Mode</label>
+                        <div class="flex space-x-3">
+                            <button id="mode-normal" class="px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition">
+                                Normal
+                            </button>
+                            <button id="mode-timing" class="px-3 py-1 bg-gray-200 text-gray-800 rounded text-sm hover:bg-gray-300 transition">
+                                Timing
+                            </button>
+                            <button id="mode-debug" class="px-3 py-1 bg-gray-200 text-gray-800 rounded text-sm hover:bg-gray-300 transition">
+                                Debug
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Filter</label>
+                        <input id="filter-input" type="text" class="w-full px-3 py-1 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Filter logged keys...">
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold mb-3 text-gray-800">Statistics</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-xs text-gray-500 mb-1">Keys Pressed</div>
+                        <div id="key-count" class="text-2xl font-bold">0</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-xs text-gray-500 mb-1">Special Keys</div>
+                        <div id="special-count" class="text-2xl font-bold">0</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-xs text-gray-500 mb-1">Session Start</div>
+                        <div id="session-start" class="text-sm font-mono">--:--:--</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded">
+                        <div class="text-xs text-gray-500 mb-1">Last Key</div>
+                        <div id="last-key" class="text-sm font-mono">None</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="p-4 bg-gray-50 border-b border-gray-200">
+                <h3 class="text-lg font-semibold text-gray-800">Demo Input Area</h3>
+            </div>
+            <div class="p-4">
+                <p class="text-gray-600 mb-3">Try typing in these fields to see the keylogger in action:</p>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Text Input</label>
+                        <input id="text-input" type="text" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Type here...">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Password Input</label>
+                        <input id="password-input" type="password" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Password (demonstrates asterisk masking)">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Text Area</label>
+                        <textarea id="textarea-input" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" placeholder="Type in multiline text..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6 text-center text-xs text-gray-500">
+            <p>This is a demonstration for cybersecurity education. Real-world use of keyloggers without consent is illegal.</p>
+            <p class="mt-1">Data is only stored in your browser and is not transmitted anywhere.</p>
+        </div>
+    </div>
+
+    <script>
+        // Application state
+        const state = {
+            consentGiven: false,
+            logs: [],
+            mode: 'normal', // normal, timing, debug
+            stats: {
+                totalKeys: 0,
+                specialKeys: 0,
+                startTime: null,
+                lastKey: null
+            },
+            specialKeys: {
+                'Backspace': '⌫',
+                'Tab': '⇥',
+                'Enter': '↵',
+                'Shift': '⇧',
+                'Control': '⌃',
+                'Alt': '⌥',
+                'CapsLock': '⇪',
+                'Escape': '⎋',
+                ' ': '␣',
+                'ArrowUp': '↑',
+                'ArrowDown': '↓',
+                'ArrowLeft': '←',
+                'ArrowRight': '→',
+                'Meta': '⌘',
+                'ContextMenu': '☰'
+            }
+        };
+
+        // DOM elements
+        const consentModal = document.getElementById('consent-modal');
+        const app = document.getElementById('app');
+        const loggerWindow = document.getElementById('logger-window');
+        const keyCount = document.getElementById('key-count');
+        const specialCount = document.getElementById('special-count');
+        const sessionStart = document.getElementById('session-start');
+        const lastKey = document.getElementById('last-key');
+        const statusElement = document.getElementById('status');
+        const exportBtn = document.getElementById('export-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const modeNormal = document.getElementById('mode-normal');
+        const modeTiming = document.getElementById('mode-timing');
+        const modeDebug = document.getElementById('mode-debug');
+        const filterInput = document.getElementById('filter-input');
+        const textInput = document.getElementById('text-input');
+        const passwordInput = document.getElementById('password-input');
+        const textareaInput = document.getElementById('textarea-input');
+
+        // Initialize the application
+        function init() {
+            // Set up consent buttons
+            document.getElementById('consent-btn').addEventListener('click', giveConsent);
+            document.getElementById('decline-btn').addEventListener('click', () => {
+                consentModal.querySelector('div').innerHTML = `
+                    <div class="flex items-center justify-center h-full">
+                        <div class="text-center p-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-red-500 mb-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <h2 class="text-xl font-bold mb-2">Consent Not Given</h2>
+                            <p>This demo will not be loaded without explicit consent.</p>
+                            <p class="mt-2">Closing this page in <span id="countdown">5</span> seconds...</p>
+                        </div>
+                    </div>
+                `;
+                
+                let count = 5;
+                const countdownElement = document.getElementById('countdown');
+                const interval = setInterval(() => {
+                    count--;
+                    countdownElement.textContent = count;
+                    if (count <= 0) {
+                        clearInterval(interval);
+                        window.close();
+                    }
+                }, 1000);
+            });
+
+            // Set up mode buttons
+            modeNormal.addEventListener('click', () => setMode('normal'));
+            modeTiming.addEventListener('click', () => setMode('timing'));
+            modeDebug.addEventListener('click', () => setMode('debug'));
+
+            // Set up action buttons
+            exportBtn.addEventListener('click', exportLogs);
+            clearBtn.addEventListener('click', clearLogs);
+            
+            // Set up filter input
+            filterInput.addEventListener('input', () => filterLogs(filterInput.value));
+            
+            // Start with normal mode active
+            setMode('normal');
+        }
+
+        // Give consent and start the demo
+        function giveConsent() {
+            state.consentGiven = true;
+            consentModal.classList.add('hidden');
+            app.classList.remove('hidden');
+            
+            // Initialize stats
+            state.stats.startTime = new Date();
+            sessionStart.textContent = state.stats.startTime.toLocaleTimeString();
+            
+            // Add keyboard event listeners
+            textInput.addEventListener('keydown', handleKeyEvent);
+            passwordInput.addEventListener('keydown', handleKeyEvent);
+            textareaInput.addEventListener('keydown', handleKeyEvent);
+            
+            // Also monitor clicks outside inputs to detect focus changes
+            document.addEventListener('click', handleFocusChange);
+            
+            logMessage('Ethical keylogger ready. Press keys in the input fields above.');
+            logMessage('All data stays in your browser and is not transmitted anywhere.');
+            
+            statusElement.innerHTML = `
+                <span class="w-2 h-2 rounded-full bg-green-500 mr-1"></span>
+                Active
+            `;
+            statusElement.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800';
+        }
+
+        // Handle keyboard events
+        function handleKeyEvent(e) {
+            e.stopPropagation();
+            
+            const key = e.key;
+            const keyCode = e.keyCode || e.which;
+            const timestamp = new Date();
+            const targetId = e.target.id || 'unknown';
+            
+            // Update statistics
+            state.stats.totalKeys++;
+            keyCount.textContent = state.stats.totalKeys;
+            state.stats.lastKey = { key, timestamp };
+            lastKey.textContent = `${key} (${timestamp.toLocaleTimeString()})`;
+            
+            // Check if it's a special key
+            if (key.length > 1 || key === ' ') {
+                state.stats.specialKeys++;
+                specialCount.textContent = state.stats.specialKeys;
+            }
+            
+            // Create log entry
+            const logEntry = {
+                timestamp,
+                key: state.specialKeys[key] || key,
+                keyName: key,
+                keyCode,
+                targetId,
+                eventType: e.type,
+                ctrlKey: e.ctrlKey,
+                shiftKey: e.shiftKey,
+                altKey: e.altKey,
+                metaKey: e.metaKey
+            };
+            
+            state.logs.push(logEntry);
+            
+            // Display based on current mode
+            displayLogEntry(logEntry);
+        }
+
+        // Display log entry based on current mode
+        function displayLogEntry(entry) {
+            let displayText = '';
+            const timeStr = entry.timestamp.toLocaleTimeString();
+            
+            switch(state.mode) {
+                case 'normal':
+                    displayText = `${timeStr} [${entry.targetId}] Key: ${entry.key}`;
+                    break;
+                case 'timing':
+                    const delay = state.logs.length > 1 
+                        ? entry.timestamp - state.logs[state.logs.length - 2].timestamp 
+                        : 0;
+                    displayText = `${timeStr} [${entry.targetId}] Key: ${entry.key} (delay: ${delay}ms)`;
+                    break;
+                case 'debug':
+                    displayText = `${timeStr} [${entry.targetId}] ${entry.eventType}: ${entry.key} (code: ${entry.keyCode}) ` +
+                                 `[mods: ${entry.ctrlKey ? 'Ctrl+' : ''}${entry.shiftKey ? 'Shift+' : ''}${entry.altKey ? 'Alt+' : ''}${entry.metaKey ? 'Meta+' : ''}]`;
+                    break;
+            }
+            
+            addLogLine(displayText);
+        }
+
+        // Add a message to the logger window
+        function logMessage(message) {
+            addLogLine(`[SYSTEM] ${message}`);
+        }
+
+        // Add a line to the logger window
+        function addLogLine(text) {
+            const lineElement = document.createElement('div');
+            lineElement.className = 'logger-line pl-2 mb-1';
+            lineElement.textContent = text;
+            
+            // Highlight special keys
+            if (text.includes('[SYSTEM]')) {
+                lineElement.classList.add('text-blue-400');
+            } else if (text.match(/⇧|⌃|⌥|⌘|⌫|⇥|↵/)) {
+                lineElement.classList.add('text-yellow-400');
+            }
+            
+            loggerWindow.appendChild(lineElement);
+            loggerWindow.scrollTop = loggerWindow.scrollHeight;
+        }
+
+        // Handle focus changes
+        function handleFocusChange(e) {
+            if (![textInput, passwordInput, textareaInput].includes(e.target)) {
+                const focusedElement = document.activeElement.id || 'unknown';
+                logMessage(`Focus changed to: ${focusedElement}`);
+            }
+        }
+
+        // Set logging mode
+        function setMode(mode) {
+            state.mode = mode;
+            
+            // Update button states
+            modeNormal.className = 'px-3 py-1 bg-gray-200 text-gray-800 rounded text-sm hover:bg-gray-300 transition';
+            modeTiming.className = 'px-3 py-1 bg-gray-200 text-gray-800 rounded text-sm hover:bg-gray-300 transition';
+            modeDebug.className = 'px-3 py-1 bg-gray-200 text-gray-800 rounded text-sm hover:bg-gray-300 transition';
+            
+            if (mode === 'normal') {
+                modeNormal.className = 'px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition';
+                logMessage('Switched to normal logging mode');
+            } else if (mode === 'timing') {
+                modeTiming.className = 'px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition';
+                logMessage('Switched to timing mode (shows delays between keys)');
+            } else if (mode === 'debug') {
+                modeDebug.className = 'px-3 py-1 bg-blue-600 text-white rounded text-sm hover:bg-blue-700 transition';
+                logMessage('Switched to debug mode (shows full event details)');
+            }
+        }
+
+        // Filter logs based on input
+        function filterLogs(filterText) {
+            loggerWindow.innerHTML = '';
+            const filteredLogs = filterText 
+                ? state.logs.filter(log => 
+                    log.key.toLowerCase().includes(filterText.toLowerCase()) || 
+                    log.keyName.toLowerCase().includes(filterText.toLowerCase()) ||
+                    log.targetId.toLowerCase().includes(filterText.toLowerCase()))
+                : state.logs;
+                
+            filteredLogs.forEach(log => displayLogEntry(log));
+            
+            if (filterText && filteredLogs.length === 0) {
+                addLogLine(`No logs matching "${filterText}"`);
+            }
+        }
+
+        // Export logs to a file
+        function exportLogs() {
+            if (state.logs.length === 0) {
+                logMessage('No logs to export');
+                return;
+            }
+            
+            // Create CSV content
+            let csvContent = "Timestamp,Key,Key Name,Key Code,Target,Event Type,Modifiers\n";
+            
+            state.logs.forEach(log => {
+                const mods = `${log.ctrlKey ? 'Ctrl+' : ''}${log.shiftKey ? 'Shift+' : ''}${log.altKey ? 'Alt+' : ''}${log.metaKey ? 'Meta+' : ''}`.replace(/\+$/, '');
+                csvContent += `"${log.timestamp.toISOString()}","${log.key}","${log.keyName}",${log.keyCode},"${log.targetId}","${log.eventType}","${mods}"\n`;
+            });
+            
+            // Create download link
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ethical-keylogger-${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            logMessage(`Exported ${state.logs.length} logs to CSV`);
+        }
+
+        // Clear all logs
+        function clearLogs() {
+            state.logs = [];
+            state.stats.totalKeys = 0;
+            state.stats.specialKeys = 0;
+            keyCount.textContent = '0';
+            specialCount.textContent = '0';
+            lastKey.textContent = 'None';
+            
+            loggerWindow.innerHTML = '';
+            logMessage('Cleared all logs');
+            logMessage('Press keys in the input fields to start logging again');
+        }
+
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>

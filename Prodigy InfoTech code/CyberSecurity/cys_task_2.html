@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelCrypt - Image Encryption Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .canvas-container {
+            position: relative;
+        }
+        .canvas-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            border: 2px dashed rgba(255,255,255,0.5);
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        .method-card {
+            transition: all 0.2s ease;
+        }
+        .method-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .pixel-grid {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            grid-template-rows: repeat(16, 1fr);
+            width: 160px;
+            height: 160px;
+        }
+        .pixel {
+            width: 100%;
+            height: 100%;
+        }
+        .dropzone {
+            border: 2px dashed #9CA3AF;
+            transition: all 0.3s ease;
+        }
+        .dropzone.active {
+            border-color: #3B82F6;
+            background-color: rgba(59, 130, 246, 0.05);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-6xl">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">PixelCrypt</h1>
+            <p class="text-xl text-gray-600">Image Encryption through Pixel Manipulation</p>
+            <div class="flex justify-center mt-4">
+                <div class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full text-sm font-medium flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2h-1V9z" clip-rule="evenodd" />
+                    </svg>
+                    All processing happens locally in your browser
+                </div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Image Input Section -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd" />
+                    </svg>
+                    Image Input
+                </h2>
+                
+                <div id="dropzone" class="dropzone rounded-lg p-4 mb-4 flex flex-col items-center justify-center cursor-pointer h-64">
+                    <input type="file" id="fileInput" accept="image/*" class="hidden">
+                    <div class="text-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 mx-auto text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                        <p class="text-gray-600 font-medium">Drag & drop an image here</p>
+                        <p class="text-gray-500 text-sm">or click to browse files</p>
+                        <p class="text-gray-400 text-xs mt-2">Supports JPEG, PNG, WEBP (Max 5MB)</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-2 mb-4">
+                    <div class="bg-gray-50 p-3 rounded text-center">
+                        <div class="text-xs text-gray-500 mb-1">Width</div>
+                        <div id="image-width" class="font-mono text-sm">--</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded text-center">
+                        <div class="text-xs text-gray-500 mb-1">Height</div>
+                        <div id="image-height" class="font-mono text-sm">--</div>
+                    </div>
+                    <div class="bg-gray-50 p-3 rounded text-center">
+                        <div class="text-xs text-gray-500 mb-1">Size</div>
+                        <div id="image-size" class="font-mono text-sm">--</div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between space-x-3">
+                    <button id="reset-btn" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg flex-grow hover:bg-gray-300 transition">
+                        Reset
+                    </button>
+                    <button id="sample-btn" class="px-4 py-2 bg-blue-100 text-blue-800 rounded-lg flex-grow hover:bg-blue-200 transition">
+                        Load Sample
+                    </button>
+                </div>
+            </div>
+
+            <!-- Encryption Methods -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd" />
+                    </svg>
+                    Encryption Methods
+                </h2>
+                
+                <div class="space-y-3 mb-5">
+                    <div class="method-card bg-gray-50 rounded-lg p-4 cursor-pointer">
+                        <div class="flex items-center">
+                            <input type="radio" id="method-xor" name="method" value="xor" class="mr-3" checked>
+                            <label for="method-xor" class="flex-grow">
+                                <h3 class="font-medium text-gray-800">XOR Cipher</h3>
+                                <p class="text-gray-600 text-sm">Applies bitwise XOR to each pixel channel</p>
+                            </label>
+                        </div>
+                        <div id="xor-params" class="mt-3 pl-8">
+                            <label class="block text-sm text-gray-700 mb-1">Key (1-255)</label>
+                            <input type="number" id="xor-key" min="1" max="255" value="128" class="w-full px-3 py-1 border border-gray-300 rounded">
+                        </div>
+                    </div>
+                    
+                    <div class="method-card bg-gray-50 rounded-lg p-4 cursor-pointer">
+                        <div class="flex items-center">
+                            <input type="radio" id="method-swap" name="method" value="swap" class="mr-3">
+                            <label for="method-swap" class="flex-grow">
+                                <h3 class="font-medium text-gray-800">Pixel Swapping</h3>
+                                <p class="text-gray-600 text-sm">Swaps random pixels based on a seed</p>
+                            </label>
+                        </div>
+                        <div id="swap-params" class="mt-3 pl-8 hidden">
+                            <label class="block text-sm text-gray-700 mb-1">Seed (any text)</label>
+                            <input type="text" id="swap-seed" value="secret" class="w-full px-3 py-1 border border-gray-300 rounded">
+                            <label class="block text-sm text-gray-700 mt-2 mb-1">Swaps (% of image)</label>
+                            <input type="range" id="swap-percent" min="10" max="90" value="50" class="w-full">
+                            <div class="flex justify-between text-xs text-gray-500">
+                                <span>10%</span>
+                                <span id="swap-percent-value">50%</span>
+                                <span>90%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="method-card bg-gray-50 rounded-lg p-4 cursor-pointer">
+                        <div class="flex items-center">
+                            <input type="radio" id="method-rgb-shift" name="method" value="rgb-shift" class="mr-3">
+                            <label for="method-rgb-shift" class="flex-grow">
+                                <h3 class="font-medium text-gray-800">RGB Shift</h3>
+                                <p class="text-gray-600 text-sm">Rotates RGB color channels</p>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="method-card bg-gray-50 rounded-lg p-4 cursor-pointer">
+                        <div class="flex items-center">
+                            <input type="radio" id="method-additive" name="method" value="additive" class="mr-3">
+                            <label for="method-additive" class="flex-grow">
+                                <h3 class="font-medium text-gray-800">Additive Cipher</h3>
+                                <p class="text-gray-600 text-sm">Adds/subtracts values from each channel</p>
+                            </label>
+                        </div>
+                        <div id="additive-params" class="mt-3 pl-8 hidden">
+                            <label class="block text-sm text-gray-700 mb-1">Red Channel (+/-)</label>
+                            <input type="number" id="additive-red" min="-255" max="255" value="50" class="w-full px-3 py-1 border border-gray-300 rounded">
+                            <label class="block text-sm text-gray-700 mt-2 mb-1">Green Channel (+/-)</label>
+                            <input type="number" id="additive-green" min="-255" max="255" value="-30" class="w-full px-3 py-1 border border-gray-300 rounded">
+                            <label class="block text-sm text-gray-700 mt-2 mb-1">Blue Channel (+/-)</label>
+                            <input type="number" id="additive-blue" min="-255" max="255" value="100" class="w-full px-3 py-1 border border-gray-300 rounded">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="alpha-channel" class="mr-2">
+                        <span class="text-gray-700">Include Alpha Channel (if available)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Preview & Actions -->
+            <div class="bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4 text-gray-800 flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                        <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
+                    </svg>
+                    Preview & Actions
+                </h2>
+                
+                <div class="canvas-container mb-4">
+                    <canvas id="previewCanvas" class="w-full h-auto border border-gray-200 rounded-lg"></canvas>
+                    <canvas id="overlayCanvas" class="canvas-overlay w-full h-auto"></canvas>
+                </div>
+                
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm text-gray-600 mb-1">
+                        <span>Pixel Demonstration</span>
+                        <span id="zoom-level">100%</span>
+                    </div>
+                    <input type="range" id="zoom-slider" min="10" max="200" value="100" class="w-full">
+                </div>
+                
+                <div class="p-4 bg-blue-50 rounded-lg mb-4" id="warning-box">
+                    <div class="flex items-start">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h<｜end▁of▁sentence｜>
